@@ -1,0 +1,9 @@
+Image,Predicted Class,Confidence
+download.jpg,Shrimp,0.9993
+image1.jpg,Black Sea Sprat,1.0
+image2.jpg,Trout,0.9999
+image3.jpg,Gilt-Head Bream,0.9999
+image3.png,Gilt-Head Bream,1.0
+image4.jpg,Red Mullet,0.9988
+image5.jpg,Striped Red Mullet,1.0
+image6.jpg,Sea Bass,0.989

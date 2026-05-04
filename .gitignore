@@ -1,0 +1,28 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDEs
+.vscode/
+.idea/
+
+# Model and binary artifacts
+*.joblib
+*.keras
+*.h5
+*.ckpt
+
+# Specific large files and dataset folders
+optimized_fish_classifier_mobilenetv2.keras
+freshness_rf.joblib
+archive/
+*.zip
+*.tar.gz
+
+# OS files
+.DS_Store

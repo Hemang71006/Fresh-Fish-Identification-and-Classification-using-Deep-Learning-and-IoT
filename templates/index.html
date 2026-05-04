@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreshFish Analyzer</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #a8edea, #fed6e3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 2rem;
+      color: #0b3954;
+    }
+
+    h1 {
+      margin-top: 1rem;
+      font-size: 2.2rem;
+      font-weight: 700;
+      text-shadow: 1px 1px 4px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 img {
+      width: 40px;
+      height: 40px;
+    }
+
+    p {
+      font-size: 1rem;
+      margin-bottom: 2rem;
+      text-align: center;
+      max-width: 400px;
+      line-height: 1.4;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.9);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 90%;
+      max-width: 400px;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 25px rgba(0,0,0,0.3);
+    }
+
+    .upload-btn {
+      background-color: #0b3954;
+      color: #fff;
+      padding: 0.8rem 1.5rem;
+      border-radius: 12px;
+      border: none;
+      font-size: 1rem;
+      cursor: pointer;
+      margin: 0.5rem 0;
+      width: 80%;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    .upload-btn:hover {
+      background-color: #133b5c;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.3);
+    }
+
+    #preview {
+      margin-top: 1rem;
+      max-width: 80%;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      display: none;
+    }
+
+    #result {
+      margin-top: 1.5rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .progress {
+      margin-top: 1rem;
+      width: 60%;
+      height: 6px;
+      background: #ddd;
+      border-radius: 4px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background-color: #0b3954;
+      transition: width 0.3s;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>
+    <img src="https://img.icons8.com/ios-filled/50/fish.png" alt="fish-icon">
+    FreshFish Analyzer
+  </h1>
+  <p>Upload a fish image to detect its type and freshness in real-time. Works with both camera and gallery photos.</p>
+
+  <div class="card">
+    <!-- Hidden file input -->
+    <input type="file" accept="image/*" id="fileInput" style="display:none;">
+    <!-- Custom buttons -->
+    <label class="upload-btn" for="fileInput">Choose Photo</label>
+    <button class="upload-btn" id="uploadBtn">Upload & Predict</button>
+
+    <!-- Image preview -->
+    <img id="preview" src="" alt="Uploaded Image Preview">
+
+    <!-- Progress bar -->
+    <div class="progress" id="progress">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const preview = document.getElementById('preview');
+    const resultDiv = document.getElementById('result');
+    const progress = document.getElementById('progress');
+    const progressBar = document.getElementById('progressBar');
+
+    // Show preview when file is chosen
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+      }
+    });
+
+    uploadBtn.addEventListener('click', async () => {
+      if (!fileInput.files[0]) {
+        alert('Please choose a photo first!');
+        return;
+      }
+
+      progress.style.display = 'block';
+      progressBar.style.width = '0%';
+      let width = 0;
+      const interval = setInterval(() => {
+        width += 5;
+        if (width >= 80) clearInterval(interval);
+        progressBar.style.width = width + '%';
+      }, 50);
+
+      resultDiv.textContent = "";
+
+      const formData = new FormData();
+      formData.append('image', fileInput.files[0]);
+
+      try {
+        const response = await fetch('/predict', {
+          method: 'POST',
+          body: formData
+        });
+
+        clearInterval(interval);
+        progressBar.style.width = '100%';
+        setTimeout(() => progress.style.display = 'none', 300);
+
+        const data = await response.json();
+
+        if (data.error) {
+          resultDiv.textContent = `Error: ${data.error}`;
+        } else {
+          let color = '#0b3954';
+          if (data.freshness === 'Fresh') color = 'green';
+          else if (data.freshness === 'Semi Fresh') color = 'orange';
+          else if (data.freshness === 'Spoiled') color = 'red';
+
+          resultDiv.innerHTML = `Fish Type: <b>${data.fish_type}</b><br>Freshness: <b style="color:${color}">${data.freshness}</b>`;
+        }
+      } catch (err) {
+        resultDiv.textContent = `Error: ${err}`;
+        progress.style.display = 'none';
+      }
+    });
+  </script>
+
+</body>
+</html>
+
+
+
